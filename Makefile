@@ -89,3 +89,4 @@ cluster-destroy: ## Delete the apps, Kyverno and ArgoCD from a cluster (CONTEXT=
 	  -l webhook.kyverno.io/managed-by=kyverno
 	kubectl --context $(CONTEXT) delete crd,clusterrole,clusterrolebinding \
 	  -l 'app.kubernetes.io/part-of in (argocd,kyverno)'
+	kubectl --context $(CONTEXT) get crd -o name | grep '\.kyverno\.io$$' | xargs kubectl --context $(CONTEXT) delete
