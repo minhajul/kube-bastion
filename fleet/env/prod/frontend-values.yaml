@@ -2,8 +2,8 @@
 fullnameOverride: frontend # Deployment and Service name
 image:
   repository: ghcr.io/minhajul/kube-bastion/frontend
-  tag: "unreleased"
-  digest: ""
+  tag: "148ca33"
+  digest: "sha256:2678b98b19b2fe481b37404d6eb5261b095b5b5dba82199f80192ac20955e3b7"
 replicaCount: 2
 healthPath: /healthz
 env:
