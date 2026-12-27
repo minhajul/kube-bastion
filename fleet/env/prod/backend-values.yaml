@@ -2,7 +2,7 @@
 name: backend
 image:
   repository: ghcr.io/minhajul/kube-bastion/backend
-  tag: "5b19b63"
-  digest: "sha256:ac741caf0d175c67878862252f668f3a28bdf421e89fb00c9504f5ddab99fd62"
+  tag: "c1dc7ed"
+  digest: "sha256:3d2a747877535d1e7bccb85643fba478e7464480441fe4ad1b61b350f77d4bea"
 networkPolicy:
   ingressFrom: ["frontend"]
