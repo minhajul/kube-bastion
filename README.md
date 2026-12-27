@@ -51,7 +51,7 @@ The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts,
 | Every PR         | Tests, linters, CodeQL, Gitleaks, OSV-Scanner, govulncheck, zizmor, Grype image scan               |
 | Release          | Cosign keyless signature, build provenance and SBOM attestations                                   |
 | In the cluster   | Restricted pod security, read-only filesystem, no service account token, default-deny NetworkPolicy |
-| In the cluster   | Kyverno checks image signatures (Audit mode: reports only)                                         |
+| In the cluster   | Kyverno blocks images in `prod` that the release workflow didn't sign                              |
 | Weekly           | OpenSSF Scorecard, CodeQL, Dependabot updates                                                      |
 
 An image fails the scan when a vulnerability has a fix and is known to be exploited (KEV), Critical, or High with an

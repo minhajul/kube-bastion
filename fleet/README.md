@@ -38,12 +38,18 @@ A new or changed file in `argocd/` only takes effect after `make argocd-apply`. 
 
 ## Policies
 
-`verify-images` checks that every image in `prod` was signed by the release workflow on `main`. It runs in **Audit**
-mode: failures are reported, and nothing is blocked. It doesn't cover `kubectl debug` containers. See the results:
+`verify-images` blocks any image in `prod` that wasn't signed by the release workflow on `main`. It doesn't cover
+`kubectl debug` containers. See the results for running pods:
 
 ```bash
 kubectl get policyreport -n prod
 ```
 
-To start blocking, set `validationActions: [Deny]` and `failurePolicy: Fail` once the reports are clean. After that, new
-pods in `prod` can't start while Kyverno or the image registry is unavailable.
+If Kyverno crashes or the image registry is down, new pods in `prod` can't start; running pods aren't affected. If
+Kyverno can't be brought back, remove its webhooks to unblock deploys. It recreates them when it starts again:
+
+```bash
+kubectl delete validatingwebhookconfiguration,mutatingwebhookconfiguration -l webhook.kyverno.io/managed-by=kyverno
+```
+
+Images aren't checked while the webhooks are gone. Scaling Kyverno to zero also removes them.
