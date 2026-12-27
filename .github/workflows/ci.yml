@@ -87,14 +87,10 @@ jobs:
         with:
           persist-credentials: false
       - run: make build-image APP=${{ matrix.app }}
-      - name: Scan with Grype
+      - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         id: grype
-        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          image: ${{ matrix.app }}:latest
-          output-format: json
-          fail-build: false # the next step applies our own rule
-      - name: Apply the vulnerability rule
+      - name: Scan the image
         env:
-          REPORT: ${{ steps.grype.outputs.json }}
-        run: .github/scripts/vuln-gate.sh "$REPORT"
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          APP: ${{ matrix.app }}
+        run: .github/scripts/scan-image.sh "$APP" "$APP:latest"

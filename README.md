@@ -55,7 +55,19 @@ The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts,
 | Weekly           | OpenSSF Scorecard, CodeQL, Dependabot updates                                                      |
 
 An image fails the scan when a vulnerability has a fix and is known to be exploited (KEV), Critical, or High with an
-EPSS score of 10% or more. The rule is in `.github/scripts/vuln-gate.sh`.
+EPSS score of 10% or more. The rule is in `.github/scripts/scan-image.sh`.
+
+If a finding doesn't affect an app, record why in an [OpenVEX](https://openvex.dev) file. The scans then skip it, and
+the next release attaches the file to the image as a signed statement:
+
+```bash
+go run github.com/openvex/vexctl@v0.4.4 create --author "<you>" --file apps/frontend/openvex.json \
+  --product pkg:oci/frontend --subcomponents "pkg:apk/alpine/<package>@<version>" \
+  --vuln CVE-<id> --status not_affected --justification vulnerable_code_not_in_execute_path
+```
+
+Include the package version, so the exception ends when the package is updated. To add another statement to the file,
+use `vexctl add --in-place`.
 
 Verify a published image:
 
