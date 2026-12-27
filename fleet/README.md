@@ -39,7 +39,7 @@ A new or changed file in `argocd/` only takes effect after `make argocd-apply`. 
 ## Policies
 
 `verify-images` checks that every image in `prod` was signed by the release workflow on `main`. It runs in **Audit**
-mode: failures are reported, and nothing is blocked. See the results:
+mode: failures are reported, and nothing is blocked. It doesn't cover `kubectl debug` containers. See the results:
 
 ```bash
 kubectl get policyreport -n prod

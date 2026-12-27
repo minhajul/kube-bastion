@@ -1,4 +1,5 @@
 # Every image in prod must be signed by this repo's release workflow on main.
+# Not covered: containers added to a running pod with `kubectl debug`.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -19,7 +20,7 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods", "pods/ephemeralcontainers"]
+        resources: ["pods"]
   matchImageReferences:
     - glob: "*"
   attestors:
@@ -33,6 +34,5 @@ spec:
           url: https://rekor.sigstore.dev
   validations:
     - expression: >-
-        (images.containers + images.initContainers + images.ephemeralContainers).all(image,
-        verifyImageSignatures(image, [attestors.release]) > 0)
+        (images.containers + images.initContainers).all(image, verifyImageSignatures(image, [attestors.release]) > 0)
       message: The image is not signed by the kube-bastion release workflow.

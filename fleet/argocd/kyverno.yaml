@@ -23,14 +23,6 @@ spec:
           enabled: false
         cleanupController:
           enabled: false
-        # verify-images also covers `kubectl debug` containers.
-        reportsController:
-          rbac:
-            clusterRole:
-              extraResources:
-                - apiGroups: [""]
-                  resources: ["pods/ephemeralcontainers"]
-                  verbs: ["get", "list", "watch"]
   destination:
     server: https://kubernetes.default.svc
     namespace: kyverno

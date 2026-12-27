@@ -81,14 +81,11 @@ clean: ## Remove the local app images and the frontend build
 	-docker rmi -f $(APPS:%=%:latest)
 	rm -rf apps/frontend/dist
 
-# Policies go before Kyverno, which owns their CRD. The finalizer makes ArgoCD
-# delete what each app deployed instead of leaving it behind.
-cluster-destroy: ## Delete everything in fleet/ and ArgoCD from a cluster (CONTEXT=…)
+cluster-destroy: ## Delete the apps, Kyverno and ArgoCD from a cluster (CONTEXT=…)
 	@test -n "$(CONTEXT)" || { echo "Set CONTEXT to the kubectl context to destroy"; exit 1; }
-	@set -e; for a in policies kyverno frontend-prod backend-prod; do \
-	  kubectl --context $(CONTEXT) -n argocd get application $$a >/dev/null 2>&1 || continue; \
-	  kubectl --context $(CONTEXT) -n argocd patch application $$a --type merge \
-	    -p '{"metadata":{"finalizers":["resources-finalizer.argocd.argoproj.io"]}}'; \
-	  kubectl --context $(CONTEXT) -n argocd delete application $$a --timeout=180s; \
-	done
+	kubectl --context $(CONTEXT) delete -f fleet/argocd/ --ignore-not-found --timeout=180s
 	kubectl --context $(CONTEXT) delete namespace prod kyverno argocd --ignore-not-found
+	kubectl --context $(CONTEXT) delete validatingwebhookconfiguration,mutatingwebhookconfiguration \
+	  -l webhook.kyverno.io/managed-by=kyverno
+	kubectl --context $(CONTEXT) delete crd,clusterrole,clusterrolebinding \
+	  -l 'app.kubernetes.io/part-of in (argocd,kyverno)'
