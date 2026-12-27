@@ -1,4 +1,0 @@
-[submodule "fleet"]
-	path = fleet
-	url = https://github.com/minhajul/fleet.git
-	branch = main
