@@ -44,12 +44,34 @@ Both images listen on 8080, run as a non-root user, and use base images pinned b
 The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts, and serves its own health check at
 `/healthz`. With a read-only root filesystem, it needs writable volumes at `/tmp` and `/etc/nginx/conf.d`.
 
+## Security
+
+| Stage            | What runs                                                                                          |
+|------------------|----------------------------------------------------------------------------------------------------|
+| Every PR         | Tests, linters, CodeQL, Gitleaks, OSV-Scanner, govulncheck, zizmor, Grype image scan               |
+| Release          | Cosign keyless signature, build provenance and SBOM attestations                                   |
+| In the cluster   | Restricted pod security, read-only filesystem, no service account token, default-deny NetworkPolicy |
+| Weekly           | OpenSSF Scorecard, CodeQL, Dependabot updates                                                      |
+
+An image fails the scan when a vulnerability has a fix and is known to be exploited (KEV), Critical, or High with an
+EPSS score of 10% or more. The rule is in `.github/scripts/vuln-gate.sh`.
+
+Verify a published image:
+
+```bash
+gh attestation verify oci://ghcr.io/minhajul/kube-bastion/backend:<tag> --repo minhajul/kube-bastion
+```
+
 ## Deployment
 
-ArgoCD watches `fleet/` on `main`, so merging a change there deploys it. See [fleet/README.md](fleet/README.md).
+1. A change to `apps/` lands on `main`. The Release workflow repeats the checks, then publishes both images.
+2. It opens a PR that sets the new tags and digests in `fleet/env/prod/`.
+3. Merging that PR deploys: ArgoCD watches `fleet/` on `main`. See [fleet/README.md](fleet/README.md).
 
-**Not deployable yet:** there is no CI workflow, so no images are published and the image tags in `fleet/env/prod/` are
-placeholders. While this repo is private, ArgoCD also needs a read-only deploy key and an SSH `repoURL` in
-`fleet/argocd/`.
+One-time setup:
+
+- In the repo's Actions settings, turn on **Allow GitHub Actions to create and approve pull requests**.
+- After the first release, make both GHCR packages public so the cluster can pull them.
+- Merge the first image PR, then run `make argocd-apply` against a cluster that has ArgoCD.
 
 > `make clean` also deletes the `prod` and `argocd` namespaces from the current `kubectl` context.

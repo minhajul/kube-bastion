@@ -1,18 +1,35 @@
-# Default values consumed when an environment file doesn't override them.
-# In GitOps we keep this file minimal — env-specific files override what matters.
+# Defaults for every app. Per-app files in fleet/env/prod override them.
 
 replicaCount: 1
 
 image:
-  repository: nginx
-  tag: latest
+  repository: ""   # required
+  tag: ""          # required
+  digest: ""       # sha256:...; when set, the cluster pulls exactly this image
   pullPolicy: IfNotPresent
 
 containerPort: 8080
+healthPath: /health
 
-env: []   # injected as container env vars, e.g. [{name: LOG_LEVEL, value: info}]
+env: []            # e.g. [{name: LOG_LEVEL, value: info}]
+
+# The root filesystem is read-only; each path here gets an emptyDir.
+writablePaths: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 64Mi
 
 service:
   type: ClusterIP
   port: 80
-  targetPort: 8080
+
+# All traffic is denied unless allowed here.
+networkPolicy:
+  public: false    # accept traffic from any source
+  ingressFrom: []  # apps allowed to call this one
+  egressTo: []     # apps this one may call (also allows DNS)

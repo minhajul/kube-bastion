@@ -62,6 +62,21 @@ build-all: ## docker build both apps as :latest
 	$(MAKE) build-image APP=backend
 	$(MAKE) build-image APP=frontend
 
+# ---------- security scans ----------
+# `go run` pins each tool's version and verifies it against the Go checksum database.
+
+.PHONY: scan-secrets
+scan-secrets: ## Scan the full git history for secrets (Gitleaks)
+	$(GO) run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner
+
+.PHONY: scan-deps
+scan-deps: ## Scan dependencies for known vulnerabilities (OSV-Scanner)
+	$(GO) run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1 scan source -r apps
+
+.PHONY: scan-go
+scan-go: ## Report vulnerabilities the backend code can reach (govulncheck)
+	cd apps/backend && $(GO) run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
 # ---------- fleet / GitOps operations ----------
 
 .PHONY: helm-template
@@ -73,6 +88,13 @@ helm-template: ## Render the generic chart against prod values for one app (APP=
 helm-lint: ## Lint the chart + values for one app (APP=…)
 	$(HELM) lint fleet/charts/microservice \
 	  -f fleet/env/prod/$(APP)-values.yaml
+
+.PHONY: helm-validate
+helm-validate: ## Check both rendered apps against the Kubernetes schemas
+	@set -e; for a in $(APPS); do \
+	  out=$$($(HELM) template $$a-prod fleet/charts/microservice -f fleet/env/prod/$$a-values.yaml); \
+	  echo "$$out" | $(GO) run github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0 -strict -summary; \
+	done
 
 .PHONY: argocd-apply
 argocd-apply: ## kubectl apply every ArgoCD Application in fleet/argocd

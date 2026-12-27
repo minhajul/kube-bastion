@@ -1,8 +1,9 @@
-# Prod env: stable immutable tag and zero-downtime rollout size.
+# CI updates tag and digest through a PR. "unreleased" means nothing is published yet.
 fullnameOverride: backend # Deployment and Service name
 image:
   repository: ghcr.io/minhajul/kube-bastion/backend
-  tag: "unreleased" # placeholder: no image is published yet
-  pullPolicy: IfNotPresent
-replicaCount: 2 # enough pods to absorb rolling updates without dropping traffic
-env: []
+  tag: "unreleased"
+  digest: ""
+replicaCount: 2
+networkPolicy:
+  ingressFrom: ["frontend"]

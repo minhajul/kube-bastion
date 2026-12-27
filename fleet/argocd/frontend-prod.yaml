@@ -28,6 +28,10 @@ spec:
 
   # GitOps sync policy: auto-sync keeps prod in step with the git truth.
   syncPolicy:
+    # Pod Security Admission rejects pods that don't meet the strictest profile.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
     automated:
       prune: true                # delete resources removed from git
       selfHeal: true             # revert manual kubectl drift back to git
