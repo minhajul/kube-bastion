@@ -5,13 +5,12 @@ kind: ImageValidatingPolicy
 metadata:
   name: verify-images
 spec:
-  # Audit only reports. Before switching to Deny, also set failurePolicy to Fail.
-  validationActions: [Audit]
-  failurePolicy: Ignore # a Kyverno or registry outage must not block pods
+  validationActions: [Deny]
+  failurePolicy: Fail # if Kyverno can't check an image, don't run it
   webhookConfiguration:
     timeoutSeconds: 15
   validationConfigurations:
-    mutateDigest: false # fleet already pins digests; don't change pods in Audit mode
+    mutateDigest: false # fleet already pins digests
   matchConstraints:
     namespaceSelector:
       matchLabels:
