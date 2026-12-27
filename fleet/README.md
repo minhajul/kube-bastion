@@ -45,9 +45,11 @@ A new or changed file in `argocd/` only takes effect after `make argocd-apply`. 
 kubectl get policyreport -n prod
 ```
 
-New pods in `prod` can't start while Kyverno or the image registry is down; running pods aren't affected. If Kyverno
-can't be brought back, remove its webhooks to unblock deploys. It recreates them when it starts again:
+If Kyverno crashes or the image registry is down, new pods in `prod` can't start; running pods aren't affected. If
+Kyverno can't be brought back, remove its webhooks to unblock deploys. It recreates them when it starts again:
 
 ```bash
 kubectl delete validatingwebhookconfiguration,mutatingwebhookconfiguration -l webhook.kyverno.io/managed-by=kyverno
 ```
+
+Images aren't checked while the webhooks are gone. Scaling Kyverno to zero also removes them.
