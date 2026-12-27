@@ -12,3 +12,8 @@
 *.pem
 *.key
 kubeconfig*
+
+# Build output and dependencies
+node_modules/
+dist/
+coverage/
