@@ -2,8 +2,8 @@
 fullnameOverride: backend # Deployment and Service name
 image:
   repository: ghcr.io/minhajul/kube-bastion/backend
-  tag: "unreleased"
-  digest: ""
+  tag: "148ca33"
+  digest: "sha256:60b6b70c3e0566d11b801a465ff3371910143f6ebbed3a900dc4741b54ba33d1"
 replicaCount: 2
 networkPolicy:
   ingressFrom: ["frontend"]
