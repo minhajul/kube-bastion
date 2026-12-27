@@ -2,23 +2,22 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   # The Application object itself lives in the cluster, not in your app namespace.
-  name: payment-service-prod
+  name: backend-prod
   namespace: argocd              # where ArgoCD controllers watch from
 spec:
   project: default
 
   # SOURCE = where the chart + env values come from in git.
   source:
-    repoURL: https://github.com/minhajul/fleet.git
+    repoURL: https://github.com/minhajul/kube-bastion.git
     targetRevision: main         # which branch ArgoCD syncs from
-    path: charts/microservice    # the generic chart
+    path: fleet/charts/microservice   # the generic chart
     helm:
       # The env-specific values file is layered on top of the chart defaults.
       valueFiles:
-        - ../../env/prod/payment-values.yaml
-      # releaseName feeds the chart's `fullname` helper so resources are
-      # uniquely named (payment-prod) rather than colliding on `microservice`.
-      releaseName: payment-prod
+        - ../../env/prod/backend-values.yaml
+      # Resources are named `backend`, from fullnameOverride in the values file.
+      releaseName: backend-prod
       # You can also override parameters inline; left empty here for clarity.
       parameters: []
 

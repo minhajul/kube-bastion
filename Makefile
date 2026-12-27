@@ -19,13 +19,8 @@ help: ## List available targets
 # ---------- setup ----------
 
 .PHONY: init
-init: ## Fetch the fleet submodule and install frontend packages
-	git submodule update --init
+init: ## Install frontend packages
 	cd apps/frontend && $(NPM) ci --ignore-scripts
-
-.PHONY: update
-update: ## Move fleet to its latest main (commit the result to pin it)
-	git submodule update --init --remote --merge
 
 # ---------- apps ----------
 

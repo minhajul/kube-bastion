@@ -1,7 +1,7 @@
 # Kube Bastion
 
-A small Kubernetes application built around enterprise security practices: a Go backend, a React frontend, and a
-separate GitOps repo deployed by ArgoCD.
+A small Kubernetes application built around enterprise security practices: a Go backend, a React frontend, and
+the GitOps config that ArgoCD deploys.
 
 ## Layout
 
@@ -9,17 +9,14 @@ separate GitOps repo deployed by ArgoCD.
 |------------------|-----------------------------------------------------------------------------|
 | `apps/backend/`  | Go API                                                                      |
 | `apps/frontend/` | React + TypeScript (Vite), served by nginx, which proxies `/api` to backend |
-| `fleet/`         | Git submodule of `minhajul/fleet`: Helm chart, prod values, ArgoCD apps     |
-
-Both apps live in this repo. `fleet` is separate because ArgoCD watches it, so production only changes through a commit
-there.
+| `fleet/`         | GitOps config: Helm chart, prod values, ArgoCD apps                         |
 
 ## Getting started
 
 You need Go 1.27+ and Node 24+. Docker is needed for images, and Helm for rendering the chart.
 
 ```bash
-git clone --recurse-submodules git@github.com:minhajul/kube-bastion.git
+git clone git@github.com:minhajul/kube-bastion.git
 cd kube-bastion
 make init
 make run-backend    # http://localhost:8080
@@ -47,9 +44,12 @@ Both images listen on 8080, run as a non-root user, and use base images pinned b
 The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts, and serves its own health check at
 `/healthz`. With a read-only root filesystem, it needs writable volumes at `/tmp` and `/etc/nginx/conf.d`.
 
-## Deployment status
+## Deployment
 
-`fleet` still describes the previous auth, order and payment services, so `make argocd-apply` would deploy those. It
-needs values files and ArgoCD Applications for `backend` and `frontend` first. This repo has no CI workflow yet.
+ArgoCD watches `fleet/` on `main`, so merging a change there deploys it. See [fleet/README.md](fleet/README.md).
+
+**Not deployable yet:** there is no CI workflow, so no images are published and the image tags in `fleet/env/prod/` are
+placeholders. While this repo is private, ArgoCD also needs a read-only deploy key and an SSH `repoURL` in
+`fleet/argocd/`.
 
 > `make clean` also deletes the `prod` and `argocd` namespaces from the current `kubectl` context.

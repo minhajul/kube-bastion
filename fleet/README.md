@@ -1,34 +1,26 @@
-# Fleet — GitOps deployment repository
+# Fleet: GitOps config
 
-This repo ships the **desired state** for our microservices in production. Each service repo only contains its source
-code and a CI workflow; values and ArgoCD apps live here in fleet.
-
-## Layout
+The desired state of production. ArgoCD watches this folder on `main` in `minhajul/kube-bastion`.
 
 ```
 fleet/
-├── charts/
-│   └── microservice/        # Generic reusable Helm chart
-│       ├── Chart.yaml
-│       ├── values.yaml
-│       └── templates/
-│           ├── _helpers.tpl
-│           ├── deployment.yaml
-│           └── service.yaml
-├── env/
-│   └── prod/                # Per-service values for prod only
-│       ├── auth-values.yaml
-│       ├── order-values.yaml
-│       └── payment-values.yaml
-└── argocd/
-    ├── auth-service-prod.yaml
-    ├── order-service-prod.yaml
-    └── payment-service-prod.yaml
+├── argocd/                  # One ArgoCD Application per app
+│   ├── backend-prod.yaml
+│   └── frontend-prod.yaml
+├── charts/microservice/     # Generic Helm chart shared by both apps
+└── env/prod/                # Per-app values
+    ├── backend-values.yaml
+    └── frontend-values.yaml
 ```
 
 ## How a deployment happens
 
-1. CI in a service repo (e.g. `auth-service`) builds and pushes an image tagged with the short SHA.
-2. CI then opens/edits `env/prod/<service>-values.yaml` in this fleet repo, bumping `image.tag`.
-3. ArgoCD detects the git change, renders the chart, and syncs the cluster.
-4. `kubectl` drift is auto-reverted by `selfHeal: true`.
+1. An image is published and its tag is updated in `env/prod/<app>-values.yaml` through a PR.
+2. After the merge, ArgoCD renders the chart and syncs the cluster.
+3. Manual `kubectl` changes are reverted by `selfHeal: true`.
+
+Preview what ArgoCD will apply, from the repo root:
+
+```bash
+make helm-template APP=backend
+```

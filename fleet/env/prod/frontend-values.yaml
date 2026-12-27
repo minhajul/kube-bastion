@@ -1,0 +1,10 @@
+# Prod env: stable immutable tag and zero-downtime rollout size.
+fullnameOverride: frontend # Deployment and Service name
+image:
+  repository: ghcr.io/minhajul/kube-bastion/frontend
+  tag: "unreleased" # placeholder: no image is published yet
+  pullPolicy: IfNotPresent
+replicaCount: 2 # enough pods to absorb rolling updates without dropping traffic
+env:
+  - name: BACKEND_URL # the backend Service in the same namespace
+    value: "http://backend"
