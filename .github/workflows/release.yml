@@ -62,11 +62,11 @@ jobs:
       - name: Scan both platforms before signing
         env:
           GRYPE: ${{ steps.grype.outputs.cmd }}
+          APP: ${{ matrix.app }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           for arch in amd64 arm64; do
-            "$GRYPE" "$IMAGE@$DIGEST" --platform "linux/$arch" -o json > "$RUNNER_TEMP/$arch.json"
-            .github/scripts/vuln-gate.sh "$RUNNER_TEMP/$arch.json"
+            .github/scripts/scan-image.sh "$APP" "$IMAGE@$DIGEST" --platform "linux/$arch"
           done
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign
@@ -92,6 +92,15 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
           sbom-path: sbom.spdx.json
+          push-to-registry: true
+      - name: Attest OpenVEX statements
+        if: hashFiles(format('apps/{0}/openvex.json', matrix.app)) != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          predicate-type: https://openvex.dev/ns
+          predicate-path: apps/${{ matrix.app }}/openvex.json
           push-to-registry: true
       - name: Save digest
         env:
