@@ -2,11 +2,11 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "microservice.fullname" . }}
+  name: {{ .Values.name }}
 spec:
   podSelector:
     matchLabels:
-      app: {{ include "microservice.fullname" . }}
+      app: {{ .Values.name }}
   policyTypes: ["Ingress", "Egress"]
   {{- if or $np.public $np.ingressFrom }}
   ingress:

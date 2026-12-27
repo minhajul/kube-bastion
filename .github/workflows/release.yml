@@ -10,7 +10,6 @@ permissions: {}
 
 concurrency:
   group: release
-  cancel-in-progress: false
 
 jobs:
   checks:
@@ -58,6 +57,17 @@ jobs:
           push: true
           provenance: false # attested below instead
           tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+      - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        id: grype
+      - name: Scan both platforms before signing
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          for arch in amd64 arm64; do
+            "$GRYPE" "$IMAGE@$DIGEST" --platform "linux/$arch" -o json > "$RUNNER_TEMP/$arch.json"
+            .github/scripts/vuln-gate.sh "$RUNNER_TEMP/$arch.json"
+          done
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign
         env:
@@ -102,7 +112,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write # start CI on the PR branch
     env:
       BRANCH: ci/update-images
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,8 +128,9 @@ jobs:
       - name: Update image tags and digests
         run: |
           export TAG=${GITHUB_SHA::7}
-          for app in backend frontend; do
-            DIGEST=$(cat "$RUNNER_TEMP/digests/$app.digest")
+          for file in "$RUNNER_TEMP"/digests/*.digest; do
+            app=$(basename "$file" .digest)
+            DIGEST=$(cat "$file")
             [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]
             export DIGEST
             yq -i '.image.tag = strenv(TAG) | .image.digest = strenv(DIGEST)' "fleet/env/prod/$app-values.yaml"
@@ -139,7 +149,5 @@ jobs:
             gh pr edit "$BRANCH" --title "$title"
           else
             gh pr create --base main --head "$BRANCH" --title "$title" \
-              --body "Merging this deploys the new images through ArgoCD."
+              --body "Click **Approve workflows to run** to start the checks. Merging this deploys the new images through ArgoCD."
           fi
-          # PRs opened with GITHUB_TOKEN don't trigger workflows, so start CI here.
-          gh workflow run ci.yml --ref "$BRANCH"

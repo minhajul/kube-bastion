@@ -43,8 +43,8 @@ func run() error {
 		log.Print("shutting down gracefully...")
 	}
 
-	// Stay under the default 30s Kubernetes termination grace period.
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	// With the chart's 5s preStop delay, this fits the 30s Kubernetes grace period.
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return errors.Join(err, srv.Close())

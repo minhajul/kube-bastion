@@ -17,11 +17,7 @@ fleet/
     └── verify-images.yaml
 ```
 
-## How a deployment happens
-
-1. The Release workflow publishes the images and opens a PR with their new tags and digests in `env/prod/`.
-2. After the merge, ArgoCD renders the chart and syncs the cluster.
-3. Manual `kubectl` changes are reverted by `selfHeal: true`.
+The [main README](../README.md#deployment) explains how a change gets here. ArgoCD reverts manual `kubectl` changes.
 
 Preview what ArgoCD will apply, from the repo root:
 
@@ -43,7 +39,7 @@ A new or changed file in `argocd/` only takes effect after `make argocd-apply`. 
 ## Policies
 
 `verify-images` checks that every image in `prod` was signed by the release workflow on `main`. It runs in **Audit**
-mode: failures are reported, and nothing is blocked. See the results:
+mode: failures are reported, and nothing is blocked. It doesn't cover `kubectl debug` containers. See the results:
 
 ```bash
 kubectl get policyreport -n prod

@@ -1,4 +1,5 @@
 # Every image in prod must be signed by this repo's release workflow on main.
+# Not covered: containers added to a running pod with `kubectl debug`.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:

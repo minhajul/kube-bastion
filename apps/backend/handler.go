@@ -26,11 +26,11 @@ func newHandler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, healthResponse{Status: "healthy", Service: serviceName})
+		writeJSON(w, healthResponse{Status: "healthy", Service: serviceName})
 	})
 
 	mux.HandleFunc("GET /api/v1/info", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, infoResponse{
+		writeJSON(w, infoResponse{
 			ServiceName: serviceName,
 			Message:     "Welcome to the " + serviceName + " API",
 			APIVersion:  apiVersion,
@@ -40,10 +40,9 @@ func newHandler() http.Handler {
 	return mux
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
+func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("Failed to encode response: %v", err)
 	}

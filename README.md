@@ -13,7 +13,7 @@ the GitOps config that ArgoCD deploys.
 
 ## Getting started
 
-You need Go 1.27+ and Node 24+. Docker is needed for images, and Helm for rendering the chart.
+You need Go 1.27+ and Node 26. Docker is needed for images, and Helm for rendering the chart.
 
 ```bash
 git clone git@github.com:minhajul/kube-bastion.git
@@ -42,7 +42,7 @@ make run-frontend   # in another shell: http://localhost:5173
 Both images listen on 8080, run as a non-root user, and use base images pinned by digest.
 
 The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts, and serves its own health check at
-`/healthz`. With a read-only root filesystem, it needs writable volumes at `/tmp` and `/etc/nginx/conf.d`.
+`/healthz`.
 
 ## Security
 
@@ -66,7 +66,8 @@ gh attestation verify oci://ghcr.io/minhajul/kube-bastion/backend:<tag> --repo m
 ## Deployment
 
 1. A change to `apps/` lands on `main`. The Release workflow repeats the checks, then publishes both images.
-2. It opens a PR that sets the new tags and digests in `fleet/env/prod/`.
+2. It opens a PR that sets the new tags and digests in `fleet/env/prod/`. Click **Approve workflows to run** on it to
+   start its checks; GitHub holds them back on PRs opened by a workflow.
 3. Merging that PR deploys: ArgoCD watches `fleet/` on `main`. See [fleet/README.md](fleet/README.md).
 
 One-time setup:
@@ -75,4 +76,4 @@ One-time setup:
 - After the first release, make both GHCR packages public so the cluster can pull them.
 - Merge the first image PR, then run `make argocd-apply` against a cluster that has ArgoCD.
 
-> `make clean` also deletes the `prod` and `argocd` namespaces from the current `kubectl` context.
+To remove everything from a cluster, run `make cluster-destroy CONTEXT=<kubectl context>`.
