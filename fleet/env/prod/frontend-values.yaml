@@ -2,8 +2,8 @@
 name: frontend
 image:
   repository: ghcr.io/minhajul/kube-bastion/frontend
-  tag: "5b19b63"
-  digest: "sha256:030e9601d1e68fb2490d959780cc0fd4ad2388f1e422fa94c38c3e9498db9923"
+  tag: "c1dc7ed"
+  digest: "sha256:1abcf3672a41dd11e8b4f52f4f2cd6edd72b11a510e44c7f43183aa2f31e8597"
 healthPath: /healthz
 env:
   - name: BACKEND_URL # must be a full DNS name; nginx ignores search domains
