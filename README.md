@@ -4,10 +4,9 @@ End-to-end GitOps demo with three Go microservices, Helm, and ArgoCD.
 
 ## Repository layout
 
-This is a **monorepo of repos** for demo purposes. In production each top-level directory would live in its own GitHub
-repo:
+Each top-level directory is its own GitHub repo, included here as a **git submodule** pinned to a specific commit:
 
-| Local path         | Production repo            | What it holds                        |
+| Local path         | GitHub repo                | What it holds                        |
 |--------------------|----------------------------|--------------------------------------|
 | `auth-service/`    | `minhajul/auth-service`    | Go source, Dockerfile, CI            |
 | `order-service/`   | `minhajul/order-service`   | Go source, Dockerfile, CI            |
@@ -16,9 +15,20 @@ repo:
 
 > All `minhajul/*` references are owner-specific — search/replace when forking.
 
+## Getting the code
+
+```bash
+git clone --recurse-submodules git@github.com:minhajul/kube-bastion.git
+# already cloned without submodules?
+make init
+```
+
+Submodules start on a detached HEAD, so run `git checkout main` inside one before changing it, then push to its own repo. Then run `make update` here
+and commit the new pins. ArgoCD watches `minhajul/fleet` directly, so pins in this repo never trigger a deploy.
+
 ## Prerequisites
 
-- Go 1.22+
+- Go 1.24+
 - Docker (only needed for local builds; CI handles remote builds)
 - Helm 3.x
 - kubectl + ArgoCD CLI (for the GitOps half)
@@ -59,7 +69,7 @@ make build-all
 
 Each service repo has its own `.github/workflows/ci.yml` with two jobs:
 
-1. **`build-and-deliver`** — test → lint → docker build → Trivy scan → push to GHCR
+1. **`build-and-deliver`** — test → lint → docker build → push to GHCR
 2. **`update-fleet`** — clones `minhajul/fleet`, uses `yq` to update
    `env/prod/<service>-values.yaml` with the new image tag, then **opens a PR**
    against `main` in fleet (branch `ci/<svc>-prod-<sha>`).

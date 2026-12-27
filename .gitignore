@@ -1,0 +1,14 @@
+# OS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+
+# Local secrets and cluster credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kubeconfig*

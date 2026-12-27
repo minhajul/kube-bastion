@@ -7,6 +7,9 @@ HELM     := helm
 # Pick a default service so single-service targets work out of the box.
 SERVICE ?= auth-service
 
+# Fleet names drop the suffix: auth-service -> auth-values.yaml, release auth-prod.
+SHORT = $(SERVICE:-service=)
+
 .DEFAULT_GOAL := help
 
 .PHONY: help
@@ -14,6 +17,16 @@ help: ## List available targets
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m [SERVICE=name]\n\nTargets:\n"} \
 	/^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 	@echo ""
+
+# ---------- submodules ----------
+
+.PHONY: init
+init: ## Fetch the service and fleet submodules at their pinned commits
+	git submodule update --init
+
+.PHONY: update
+update: ## Move every submodule to the latest main (commit the result to pin it)
+	git submodule update --init --remote --merge
 
 # ---------- per-service operations ----------
 
@@ -46,13 +59,13 @@ tidy: ## go mod tidy for one service
 
 .PHONY: helm-template
 helm-template: ## Render the generic chart against prod values for one service
-	$(HELM) template $(SERVICE)-prod fleet/charts/microservice \
-	  -f fleet/env/prod/$(SERVICE)-values.yaml
+	$(HELM) template $(SHORT)-prod fleet/charts/microservice \
+	  -f fleet/env/prod/$(SHORT)-values.yaml
 
 .PHONY: helm-lint
 helm-lint: ## Lint the chart + values for one service
 	$(HELM) lint fleet/charts/microservice \
-	  -f fleet/env/prod/$(SERVICE)-values.yaml
+	  -f fleet/env/prod/$(SHORT)-values.yaml
 
 .PHONY: argocd-apply
 argocd-apply: ## kubectl apply every ArgoCD Application in fleet/argocd
@@ -64,17 +77,19 @@ argocd-list: ## List ArgoCD applications and their sync status
 
 .PHONY: argocd-sync
 argocd-sync: ## Force-sync one service (SERVICE=…)
-	argocd app sync $(SERVICE)-service-prod
+	argocd app sync $(SERVICE)-prod
 
 # ---------- cross-service checks ----------
 
 .PHONY: test-all
 test-all: ## Run `go test -v ./...` for every service in parallel
-	@set -e; for s in $(SERVICES); do (cd $$s && $(GO) test -v ./...) & done; wait
+	@pids=; for s in $(SERVICES); do (cd $$s && $(GO) test -v ./...) & pids="$$pids $$!"; done; \
+	rc=0; for p in $$pids; do wait $$p || rc=1; done; exit $$rc
 
 .PHONY: build-all
 build-all: ## docker build every service as :latest in parallel
-	@set -e; for s in $(SERVICES); do (docker build -t $$s:latest ./$$s) & done; wait
+	@pids=; for s in $(SERVICES); do docker build -t $$s:latest ./$$s & pids="$$pids $$!"; done; \
+	rc=0; for p in $$pids; do wait $$p || rc=1; done; exit $$rc
 
 # ---------- cleanup ----------
 
