@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    # Let the API server work out diffs, as Kyverno recommends for its defaulted fields.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true,IncludeMutationWebhook=true
+spec:
+  project: default
+  source:
+    repoURL: https://kyverno.github.io/kyverno
+    chart: kyverno
+    targetRevision: 3.10.0 # Kyverno v1.20.0
+    helm:
+      releaseName: kyverno
+      valuesObject:
+        config:
+          preserve: false # recommended for ArgoCD; avoids a Helm post-delete hook
+          webhookLabels:
+            app.kubernetes.io/managed-by: argocd
+        # Only needed for generate, mutate-existing and cleanup policies.
+        backgroundController:
+          enabled: false
+        cleanupController:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # the CRDs are too large for client-side apply

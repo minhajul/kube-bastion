@@ -1,0 +1,37 @@
+# Every image in prod must be signed by this repo's release workflow on main.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-images
+spec:
+  # Audit only reports. Before switching to Deny, also set failurePolicy to Fail.
+  validationActions: [Audit]
+  failurePolicy: Ignore # a Kyverno or registry outage must not block pods
+  webhookConfiguration:
+    timeoutSeconds: 15
+  validationConfigurations:
+    mutateDigest: false # fleet already pins digests; don't change pods in Audit mode
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: prod
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "*"
+  attestors:
+    - name: release
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/minhajul/kube-bastion/.github/workflows/release.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        (images.containers + images.initContainers).all(image, verifyImageSignatures(image, [attestors.release]) > 0)
+      message: The image is not signed by the kube-bastion release workflow.
