@@ -1,0 +1,46 @@
+{{- $np := .Values.networkPolicy -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "microservice.fullname" . }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ include "microservice.fullname" . }}
+  policyTypes: ["Ingress", "Egress"]
+  {{- if or $np.public $np.ingressFrom }}
+  ingress:
+    - ports:
+        - port: http
+      {{- if not $np.public }}
+      from:
+        {{- range $np.ingressFrom }}
+        - podSelector:
+            matchLabels:
+              app: {{ . }}
+        {{- end }}
+      {{- end }}
+  {{- end }}
+  {{- with $np.egressTo }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        {{- range . }}
+        - podSelector:
+            matchLabels:
+              app: {{ . }}
+        {{- end }}
+      ports:
+        - port: http
+  {{- end }}

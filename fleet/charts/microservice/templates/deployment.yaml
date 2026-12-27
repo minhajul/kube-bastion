@@ -1,29 +1,69 @@
+{{- $name := include "microservice.fullname" . -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "microservice.fullname" . }}
+  name: {{ $name }}
   labels:
-    app: {{ include "microservice.fullname" . }}
+    app: {{ $name }}
 spec:
-  # replicaCount is overridable per environment via values.yaml.
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: {{ include "microservice.fullname" . }}
+      app: {{ $name }}
   template:
     metadata:
       labels:
-        app: {{ include "microservice.fullname" . }}
+        app: {{ $name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: {{ include "microservice.fullname" . }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        - name: {{ $name }}
+          image: "{{ required "image.repository is required" .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
-            - containerPort: {{ .Values.containerPort }}
-          # Dynamic env vars passed in from values.yaml — handy for DB URLs, feature flags, etc.
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.healthPath }}
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.healthPath }}
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- with .Values.env }}
           env:
-            {{- range .Values.env }}
+            {{- range . }}
             - name: {{ .name }}
               value: {{ .value | quote }}
             {{- end }}
+          {{- end }}
+          {{- with .Values.writablePaths }}
+          volumeMounts:
+            {{- range $i, $path := . }}
+            - name: writable-{{ $i }}
+              mountPath: {{ $path }}
+            {{- end }}
+          {{- end }}
+      {{- with .Values.writablePaths }}
+      volumes:
+        {{- range $i, $path := . }}
+        - name: writable-{{ $i }}
+          emptyDir:
+            sizeLimit: 32Mi
+        {{- end }}
+      {{- end }}
