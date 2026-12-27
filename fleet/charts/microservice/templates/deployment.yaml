@@ -1,4 +1,5 @@
-{{- $name := include "microservice.fullname" . -}}
+{{- $name := required "name is required" .Values.name -}}
+{{- $image := .Values.image -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,8 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: {{ $name }}
-          image: "{{ required "image.repository is required" .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}{{ with .Values.image.digest }}@{{ . }}{{ end }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ required "image.repository is required" $image.repository }}:{{ required "image.tag is required" $image.tag }}@{{ required "image.digest is required" $image.digest }}"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -31,7 +31,11 @@ spec:
               drop: ["ALL"]
           ports:
             - name: http
-              containerPort: {{ .Values.containerPort }}
+              containerPort: 8080
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5 # keep serving until the Service stops sending traffic here
           readinessProbe:
             httpGet:
               path: {{ .Values.healthPath }}
@@ -47,10 +51,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- with .Values.env }}
           env:
-            {{- range . }}
-            - name: {{ .name }}
-              value: {{ .value | quote }}
-            {{- end }}
+            {{- toYaml . | nindent 12 }}
           {{- end }}
           {{- with .Values.writablePaths }}
           volumeMounts:

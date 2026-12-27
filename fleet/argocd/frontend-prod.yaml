@@ -1,39 +1,27 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  # The Application object itself lives in the cluster, not in your app namespace.
   name: frontend-prod
-  namespace: argocd              # where ArgoCD controllers watch from
+  namespace: argocd
 spec:
   project: default
-
-  # SOURCE = where the chart + env values come from in git.
   source:
     repoURL: https://github.com/minhajul/kube-bastion.git
-    targetRevision: main         # which branch ArgoCD syncs from
-    path: fleet/charts/microservice   # the generic chart
+    targetRevision: main
+    path: fleet/charts/microservice
     helm:
-      # The env-specific values file is layered on top of the chart defaults.
       valueFiles:
         - ../../env/prod/frontend-values.yaml
-      # Resources are named `frontend`, from fullnameOverride in the values file.
-      releaseName: frontend-prod
-      # You can also override parameters inline; left empty here for clarity.
-      parameters: []
-
-  # DESTINATION = the cluster + namespace where the workload lands.
   destination:
     server: https://kubernetes.default.svc
-    namespace: prod              # ArgoCD will create this namespace if missing
-
-  # GitOps sync policy: auto-sync keeps prod in step with the git truth.
+    namespace: prod
   syncPolicy:
     # Pod Security Admission rejects pods that don't meet the strictest profile.
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: restricted
     automated:
-      prune: true                # delete resources removed from git
-      selfHeal: true             # revert manual kubectl drift back to git
+      prune: true
+      selfHeal: true
     syncOptions:
-      - CreateNamespace=true     # allow ArgoCD to create the 'prod' ns
+      - CreateNamespace=true

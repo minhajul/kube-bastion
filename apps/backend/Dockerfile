@@ -3,9 +3,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df0
 ARG TARGETOS TARGETARCH
 
 WORKDIR /src
-COPY go.mod go.sum* ./
-RUN go mod download
-COPY *.go ./
+COPY . .
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w" -o /out/app .
 

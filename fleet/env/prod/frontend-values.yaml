@@ -1,14 +1,13 @@
-# CI updates tag and digest through a PR. "unreleased" means nothing is published yet.
-fullnameOverride: frontend # Deployment and Service name
+# The Release workflow updates tag and digest through a PR.
+name: frontend
 image:
   repository: ghcr.io/minhajul/kube-bastion/frontend
   tag: "148ca33"
   digest: "sha256:2678b98b19b2fe481b37404d6eb5261b095b5b5dba82199f80192ac20955e3b7"
-replicaCount: 2
 healthPath: /healthz
 env:
-  - name: BACKEND_URL # the backend Service in the same namespace
-    value: "http://backend"
+  - name: BACKEND_URL # must be a full DNS name; nginx ignores search domains
+    value: "http://backend.prod.svc.cluster.local"
 writablePaths: ["/tmp", "/etc/nginx/conf.d"]
 resources:
   limits:

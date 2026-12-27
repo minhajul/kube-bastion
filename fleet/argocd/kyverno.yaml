@@ -13,7 +13,6 @@ spec:
     chart: kyverno
     targetRevision: 3.10.0 # Kyverno v1.20.0
     helm:
-      releaseName: kyverno
       valuesObject:
         config:
           preserve: false # recommended for ArgoCD; avoids a Helm post-delete hook

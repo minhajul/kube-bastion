@@ -1,14 +1,13 @@
-# Defaults for every app. Per-app files in fleet/env/prod override them.
+# Defaults for every app. The files in fleet/env/prod override them.
 
-replicaCount: 1
+name: ""           # required: names the Deployment, Service and NetworkPolicy
+replicaCount: 2
 
-image:
-  repository: ""   # required
-  tag: ""          # required
-  digest: ""       # sha256:...; when set, the cluster pulls exactly this image
-  pullPolicy: IfNotPresent
+image:             # all required
+  repository: ""
+  tag: ""
+  digest: ""
 
-containerPort: 8080
 healthPath: /health
 
 env: []            # e.g. [{name: LOG_LEVEL, value: info}]
@@ -23,10 +22,6 @@ resources:
   limits:
     cpu: 200m
     memory: 64Mi
-
-service:
-  type: ClusterIP
-  port: 80
 
 # All traffic is denied unless allowed here.
 networkPolicy:

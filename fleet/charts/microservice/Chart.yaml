@@ -1,8 +1,4 @@
 apiVersion: v2
-# A "library chart" style microservice chart reused across every service.
-# Each GitOps environment just swaps in a different values.yaml.
 name: microservice
-description: Minimal generic chart for our apps (backend, frontend)
-type: application
-version: 0.2.0   # chart version (template changes)
-appVersion: "1.0.0"
+description: Shared chart for the backend and frontend
+version: 0.3.0
