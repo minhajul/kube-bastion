@@ -5,6 +5,9 @@ APPS := backend frontend
 # Default app for single-app targets.
 APP ?= backend
 
+# kubectl context for the cluster targets.
+CONTEXT ?= orbstack
+
 .DEFAULT_GOAL := help
 
 .PHONY: help init run-backend run-frontend smoke test-all test-backend test-frontend lint \
@@ -12,7 +15,7 @@ APP ?= backend
 	argocd-apply clean cluster-destroy
 
 help: ## List available targets
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m [APP=name]\n\nTargets:\n"} \
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m [APP=name] [CONTEXT=name]\n\nTargets:\n"} \
 	/^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 	@echo ""
 
@@ -72,8 +75,8 @@ helm-validate: ## Lint the chart and check both rendered apps against the Kubern
 	  echo "$$out" | go run github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0 -strict -summary; \
 	done
 
-argocd-apply: ## kubectl apply every ArgoCD Application in fleet/argocd
-	kubectl apply -f fleet/argocd/
+argocd-apply: ## kubectl apply every ArgoCD Application in fleet/argocd (CONTEXT=…)
+	kubectl --context $(CONTEXT) apply -f fleet/argocd/
 
 # ---------- cleanup ----------
 
@@ -82,7 +85,6 @@ clean: ## Remove the local app images and the frontend build
 	rm -rf apps/frontend/dist
 
 cluster-destroy: ## Delete the apps, Kyverno and ArgoCD from a cluster (CONTEXT=…)
-	@test -n "$(CONTEXT)" || { echo "Set CONTEXT to the kubectl context to destroy"; exit 1; }
 	kubectl --context $(CONTEXT) delete -f fleet/argocd/ --ignore-not-found --timeout=180s
 	kubectl --context $(CONTEXT) delete namespace prod kyverno argocd --ignore-not-found
 	kubectl --context $(CONTEXT) delete validatingwebhookconfiguration,mutatingwebhookconfiguration \

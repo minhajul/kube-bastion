@@ -88,4 +88,6 @@ One-time setup:
 - After the first release, make both GHCR packages public so the cluster can pull them.
 - Merge the first image PR, then run `make argocd-apply` against a cluster that has ArgoCD.
 
-To remove everything from a cluster, run `make cluster-destroy CONTEXT=<kubectl context>`.
+To remove everything from the cluster, run `make cluster-destroy`. It doesn't ask for confirmation.
+
+Both commands use the `orbstack` kubectl context. Add `CONTEXT=<name>` to use another cluster.
