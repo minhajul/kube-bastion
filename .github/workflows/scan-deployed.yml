@@ -1,0 +1,37 @@
+name: Scan deployed images
+
+# Finds vulnerabilities published after the images in prod were released.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Scan (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        id: grype
+      - name: Scan both platforms
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          APP: ${{ matrix.app }}
+        run: |
+          image=$(yq -e '.image.repository + "@" + .image.digest' "fleet/env/prod/$APP-values.yaml")
+          echo "Scanning $image"
+          for arch in amd64 arm64; do
+            .github/scripts/scan-image.sh "$APP" "$image" --platform "linux/$arch"
+          done

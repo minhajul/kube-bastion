@@ -32,7 +32,7 @@ change. Only Grype sees the operating system packages in the final image.
 | [Distroless](https://github.com/GoogleContainerTools/distroless) | Backend base image | No shell or package manager: fewer vulnerabilities, and less for an attacker to use | `apps/backend/Dockerfile` |
 | [nginx-unprivileged](https://github.com/nginxinc/docker-nginx-unprivileged) | Frontend base image | nginx without root. The slim version has fewer packages. | `apps/frontend/Dockerfile` |
 | [Buildx and QEMU](https://docs.docker.com/build/building/multi-platform/) | Build for amd64 and arm64 | Most cloud servers use amd64; Apple Silicon Macs use arm64 | `release.yml` |
-| [Grype](https://github.com/anchore/grype) | Scans images for vulnerabilities | Its report includes EPSS and KEV, which our rule needs, and it reads OpenVEX | `scan-image.sh` |
+| [Grype](https://github.com/anchore/grype) | Scans images for vulnerabilities, before release and every week | Its report includes EPSS and KEV, which our rule needs, and it reads OpenVEX | `scan-image.sh`, `scan-deployed.yml` |
 | [Syft](https://github.com/anchore/syft) | Lists everything in an image (SBOM) | Produces the standard SPDX format, through Anchore's action | `release.yml` |
 | [Cosign](https://docs.sigstore.dev/cosign/) | Signs images | Keyless, and Kyverno can verify its signatures | `release.yml` |
 | [GitHub attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) | Sign the provenance, SBOM and OpenVEX statements | Anyone can check them with `gh attestation verify` | `release.yml` |

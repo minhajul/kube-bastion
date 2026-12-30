@@ -43,9 +43,21 @@ Each part answers a different question:
 - **[KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog):** is it already being used in real attacks?
 - **[OpenVEX](https://openvex.dev):** does it affect *our* app?
 
-The rule is in [`scan-image.sh`](../.github/scripts/scan-image.sh). PRs and releases use the same script, so they can't
-disagree about what is acceptable. It applies to images only: OSV-Scanner and govulncheck fail on what they find by their
-own rules.
+The rule is in [`scan-image.sh`](../.github/scripts/scan-image.sh). PRs, releases and the weekly scan use the same
+script, so they can't disagree about what is acceptable. It applies to images only: OSV-Scanner and govulncheck fail on
+what they find by their own rules.
+
+### After the release
+
+An image that was clean when it shipped can become vulnerable later, without anyone changing it. Every Monday,
+[`scan-deployed.yml`](../.github/workflows/scan-deployed.yml) scans the exact images listed in `fleet/env/prod/`. It
+doesn't stop running apps. When it finds something that would block a release, the run fails and GitHub notifies the
+person who last edited its schedule.
+
+GitHub pauses scheduled workflows in public repos after 60 days without activity. You can turn them back on from the
+Actions tab.
+
+### When a finding doesn't apply
 
 When a vulnerability doesn't affect an app, write down why in an OpenVEX file. The
 [main README](../README.md#security) has the command. An ignore list would also silence the finding, but wouldn't
@@ -109,8 +121,6 @@ This is a small project, and these are not covered:
 
 - **One person can do everything.** The owner can write, merge and deploy a change alone. A second maintainer and a
   required review would fix that.
-- **Running images aren't scanned again.** Images are scanned on PRs and releases. A vulnerability published later goes
-  unnoticed until the next one.
 - **`kubectl debug` containers aren't checked** by the signature policy.
 - **Only one Kyverno pod checks images.** If it restarts during a deploy, new pods wait for it.
 - **ArgoCD was installed by hand,** so its version and settings aren't in Git.
