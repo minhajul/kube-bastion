@@ -3,6 +3,8 @@
 A small Kubernetes application built around enterprise security practices: a Go backend, a React frontend, and
 the GitOps config that ArgoCD deploys.
 
+To learn how it all works and why, start with [docs/](docs/README.md).
+
 ## Layout
 
 | Path             | What it holds                                                               |
@@ -10,6 +12,7 @@ the GitOps config that ArgoCD deploys.
 | `apps/backend/`  | Go API                                                                      |
 | `apps/frontend/` | React + TypeScript (Vite), served by nginx, which proxies `/api` to backend |
 | `fleet/`         | GitOps config: Helm chart, prod values, ArgoCD apps                         |
+| `docs/`          | How it works, the security design, and the tools                            |
 
 ## Getting started
 
