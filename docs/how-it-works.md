@@ -158,6 +158,7 @@ Don't use `kubectl rollout undo`. ArgoCD would revert it.
 |---|---|---|
 | The deploy PR's checks never start | GitHub is waiting for you | Click **Approve workflows to run** |
 | An image check fails on a PR that didn't change that app | A new vulnerability was published since the last build | Update the package or base image. If it doesn't affect the app, [record why](../README.md#security). |
+| The weekly scan of deployed images fails | A vulnerability was published after the release | Update the package or base image and release again. If the fix is an Alpine package in the frontend, running the Release workflow by hand is enough. |
 | The deploy PR merged, but nothing changed | ArgoCD hasn't checked Git yet | Wait about three minutes, then look at the app in ArgoCD |
 | A change under `fleet/argocd/` has no effect | ArgoCD doesn't manage those files | Run `make argocd-apply` |
 | New pods don't appear in `prod` | Kyverno or Pod Security refused them | Run `kubectl get events -n prod` |

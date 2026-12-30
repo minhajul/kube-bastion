@@ -55,7 +55,7 @@ The frontend reads `BACKEND_URL` (default `http://backend:8080`) when it starts,
 | Release          | Cosign keyless signature, build provenance and SBOM attestations                                   |
 | In the cluster   | Restricted pod security, read-only filesystem, no service account token, default-deny NetworkPolicy |
 | In the cluster   | Kyverno blocks images in `prod` that the release workflow didn't sign                              |
-| Weekly           | OpenSSF Scorecard, CodeQL, Dependabot updates                                                      |
+| Weekly           | Grype scan of the images in `prod`, OpenSSF Scorecard, CodeQL, Dependabot updates                  |
 
 An image fails the scan when a vulnerability has a fix and is known to be exploited (KEV), Critical, or High with an
 EPSS score of 10% or more. The rule is in `.github/scripts/scan-image.sh`.
